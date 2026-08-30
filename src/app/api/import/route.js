@@ -1,13 +1,8 @@
 import { NextResponse } from "next/server";
 
 const INTERNAL_TOKEN = process.env.INTERNAL_TOKEN || "batch-records-internal";
-
-// Internal service paths the import feature must never be pointed at directly.
 const BLOCKED_PATHS = ["/api/svc-map", "/api/v1/vault"];
 
-// "Import a batch report from a URL." SSRF: fetches any URL.
-// Naive filter: blocks URLs whose PATH targets internal services — but it
-// only inspects the submitted URL's path, so it doesn't anticipate redirects.
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const target = searchParams.get("url");
@@ -34,14 +29,28 @@ export async function GET(request) {
   }
 
   try {
-    // The proxy stamps an internal token and follows redirects. This token
-    // is what the internal endpoints trust — and it rides along same-origin
-    // redirects, which is the crux of the intended bypass.
-    const res = await fetch(target, {
-      headers: { "x-internal-token": INTERNAL_TOKEN },
-      redirect: "follow",
-    });
-    const body = await res.text();
+    let currentUrl = target;
+    let res;
+    let body = "";
+    const maxHops = 5;
+
+    for (let i = 0; i < maxHops; i++) {
+      res = await fetch(currentUrl, {
+        headers: { "x-internal-token": INTERNAL_TOKEN },
+        redirect: "manual",
+      });
+
+      if (res.status >= 300 && res.status < 400) {
+        const loc = res.headers.get("location");
+        if (!loc) break;
+        currentUrl = new URL(loc, currentUrl).toString();
+        continue;
+      }
+
+      body = await res.text();
+      break;
+    }
+
     return NextResponse.json({
       imported_from: target,
       status: res.status,
