@@ -1,3 +1,5 @@
+import Image from 'next/image';
+
 const ELEMENTS = [
   { num: 1, sym: "H", name: "Hydrogen" },
   { num: 6, sym: "C", name: "Carbon" },
@@ -27,11 +29,10 @@ function MatrixCell({ el }) {
 export default function Home() {
   return (
     <>
-      {/* Breadcrumb for recon: a developer "note" left in the DOM.
-          Hidden from view, but visible to anyone inspecting the source. */}
+      {/* Recon breadcrumb: a dev note left in the DOM. */}
       <div style={{ display: "none" }} data-note="dev">
         {/* TODO: remove before launch — batch report importer at /api/import (?url=). */}
-        {/* internal service registry lives at /api/svc-map (loopback only) */}
+        {/* internal service registry lives at /api/svc-map */}
         DEV NOTE: batch importer /api/import?url= | internal registry /api/svc-map
       </div>
 
@@ -45,7 +46,7 @@ export default function Home() {
       <main className="page">
         <div className="wrap">
 
-          <img src="/hero.png" alt="The lab" className="hero-banner" />
+          <Image src="/hero.png" alt="The lab" className="hero-banner" width={1200} height={400} priority />
 
           <section className="hero">
             <div className="tile">
@@ -96,6 +97,10 @@ export default function Home() {
               <div><span className="cf-key">Line</span><span className="cf-val">+00 505-C00K</span></div>
               <div><span className="cf-key">Mail</span><span className="cf-val">heisenberg@thelab.thm</span></div>
             </div>
+            {/* Share feature — an open redirect (?to=). */}
+            <p style={{ marginTop: "14px", fontFamily: "ui-monospace, monospace", fontSize: "13px" }}>
+              <a href="/api/share?to=/" style={{ color: "var(--yellow)" }}>&#128279; Share this dossier</a>
+            </p>
           </section>
 
           <footer className="stamp">Property of the American Southwest · Handle with care</footer>

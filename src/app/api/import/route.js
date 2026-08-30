@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 
-// "Import a batch report from a URL."
-// Bug: SSRF. There's a filter that blocks obvious loopback strings,
-// but it's naive — alternate IP encodings (e.g. decimal 2130706433)
-// resolve to 127.0.0.1 and slip past it.
+const INTERNAL_TOKEN = process.env.INTERNAL_TOKEN || "batch-records-internal";
+
+// Internal service paths the import feature must never be pointed at directly.
+const BLOCKED_PATHS = ["/api/svc-map", "/api/v1/vault"];
+
+// "Import a batch report from a URL." SSRF: fetches any URL.
+// Naive filter: blocks URLs whose PATH targets internal services — but it
+// only inspects the submitted URL's path, so it doesn't anticipate redirects.
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const target = searchParams.get("url");
@@ -15,18 +19,28 @@ export async function GET(request) {
     );
   }
 
-  // Naive blocklist — only catches the obvious spellings.
-  const blocked = ["localhost", "127.0.0.1", "0.0.0.0", "[::1]", "::1"];
-  const lower = target.toLowerCase();
-  if (blocked.some((b) => lower.includes(b))) {
+  let parsed;
+  try {
+    parsed = new URL(target);
+  } catch {
+    return NextResponse.json({ error: "Invalid URL." }, { status: 400 });
+  }
+
+  if (BLOCKED_PATHS.some((p) => parsed.pathname.startsWith(p))) {
     return NextResponse.json(
-      { error: "Refusing to fetch internal/loopback addresses." },
+      { error: "Refusing to fetch internal service paths." },
       { status: 403 }
     );
   }
 
   try {
-    const res = await fetch(target);
+    // The proxy stamps an internal token and follows redirects. This token
+    // is what the internal endpoints trust — and it rides along same-origin
+    // redirects, which is the crux of the intended bypass.
+    const res = await fetch(target, {
+      headers: { "x-internal-token": INTERNAL_TOKEN },
+      redirect: "follow",
+    });
     const body = await res.text();
     return NextResponse.json({
       imported_from: target,

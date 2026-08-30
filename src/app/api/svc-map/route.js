@@ -1,16 +1,15 @@
 import { NextResponse } from "next/server";
 
-// Internal service registry. Only reachable from loopback.
-// Reveals WHERE the credential vault lives (but not the secret itself).
-export async function GET(request) {
-  const host = request.headers.get("host") || "";
-  const isLoopback =
-    host.startsWith("127.") ||
-    host.startsWith("2130706433") ||
-    host.includes("0x7f");
+const INTERNAL_TOKEN = process.env.INTERNAL_TOKEN || "batch-records-internal";
 
-  if (!isLoopback) {
-    return NextResponse.json({ error: "internal registry — loopback only" }, { status: 403 });
+// Internal registry. Trusts only requests carrying the internal token,
+// which only /api/import adds. A direct browser request has no token → 403.
+export async function GET(request) {
+  if (request.headers.get("x-internal-token") !== INTERNAL_TOKEN) {
+    return NextResponse.json(
+      { error: "internal registry — access via internal services only" },
+      { status: 403 }
+    );
   }
 
   return NextResponse.json({

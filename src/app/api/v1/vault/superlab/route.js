@@ -1,19 +1,17 @@
 import { NextResponse } from "next/server";
 
-// Credential vault. Loopback-only. Returns the flag as split base64 halves.
-export async function GET(request) {
-  const host = request.headers.get("host") || "";
-  const isLoopback =
-    host.startsWith("127.") ||
-    host.startsWith("2130706433") ||
-    host.includes("0x7f");
+const INTERNAL_TOKEN = process.env.INTERNAL_TOKEN || "batch-records-internal";
 
-  if (!isLoopback) {
-    return NextResponse.json({ error: "vault — loopback only" }, { status: 403 });
+// Credential vault. Same internal-token gate. Returns flag as split base64.
+export async function GET(request) {
+  if (request.headers.get("x-internal-token") !== INTERNAL_TOKEN) {
+    return NextResponse.json(
+      { error: "vault — access via internal services only" },
+      { status: 403 }
+    );
   }
 
   const flag = process.env.FLAG || "CYS{ssrf_flag_not_set}";
-
   const b64 = Buffer.from(flag).toString("base64");
   const mid = Math.ceil(b64.length / 2);
 
