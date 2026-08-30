@@ -29,37 +29,10 @@ export async function GET(request) {
   }
 
   try {
-    let currentUrl = target;
-    let res;
-    let body = "";
-    const maxHops = 5;
-
-    for (let i = 0; i < maxHops; i++) {
-      res = await fetch(currentUrl, {
-        headers: { "x-internal-token": INTERNAL_TOKEN },
-        redirect: "manual",
-      });
-
-      if (res.status >= 300 && res.status < 400) {
-        const loc = res.headers.get("location");
-        if (!loc) break;
-        currentUrl = new URL(loc, currentUrl).toString();
-        continue;
-      }
-
-      body = await res.text();
-      break;
-    }
-
-    return NextResponse.json({
-      imported_from: target,
-      status: res.status,
-      content: body,
-    });
+    const res = await fetch(target, { headers: { "x-internal-token": INTERNAL_TOKEN } });
+    const body = await res.text();
+    return NextResponse.json({ imported_from: target, status: res.status, content: body });
   } catch (err) {
-    return NextResponse.json(
-      { error: "Could not fetch that URL", detail: String(err) },
-      { status: 502 }
-    );
+    return NextResponse.json({ error: "Could not fetch that URL", detail: String(err) }, { status: 502 });
   }
 }
