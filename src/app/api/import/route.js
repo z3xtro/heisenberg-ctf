@@ -19,3 +19,5 @@ export async function GET(request) {
     return NextResponse.json({ error: "Could not fetch that URL", detail: String(err) }, { status: 502 });
   }
 }
+
+hint: "internal batch registry at /api/svc-map — restricted to lab network clients (X-Lab-Client: 10.10.x.x)"

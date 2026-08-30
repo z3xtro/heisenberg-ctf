@@ -1,18 +1,17 @@
 import { NextResponse } from "next/server";
 
 export async function GET(request) {
-  // Only "lab network" IPs allowed. Player must spoof X-Forwarded-For.
-  const xff = request.headers.get("x-forwarded-for") || "";
-  const clientIp = xff.split(",")[0].trim();
+  // "Lab network" check via a custom header (Vercel overwrites X-Forwarded-For,
+  // so we use our own header the edge won't touch).
+  const labIp = request.headers.get("x-lab-client") || "";
 
-  if (!clientIp.startsWith("10.10.")) {
+  if (!labIp.startsWith("10.10.")) {
     return NextResponse.json(
-      { error: "Access denied: lab network only (10.10.0.0/16).", your_ip: clientIp || "unknown" },
+      { error: "Access denied: lab network only (10.10.0.0/16).", seen: labIp || "none" },
       { status: 403 }
     );
   }
 
-  // Grant: reveal the vault path + the token scheme (encoded hint).
   return NextResponse.json({
     registry: "heisenberg-internal-services",
     credential_vault: "/api/v1/vault/superlab",
